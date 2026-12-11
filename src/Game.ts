@@ -2,6 +2,7 @@ import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from "./config";
 import type { FlashEvent } from "./EventBus";
 import { GameManager } from "./GameManager";
 import { Utils } from "./Utils";
+import { Enemy } from "./entities/Enemy";
 import { LivingEntity } from "./entities/LivingEntity";
 import { OilBarrel } from "./entities/OilBarrel";
 import { Particle } from "./entities/Particle";
@@ -11,14 +12,8 @@ import type { IEnemyFactory } from "./factories/IEnemyFactory";
 import type { HighScoreModel } from "./highscore/HighScoreModel";
 import { HighScoreServiceImpl } from "./highscore/HighScoreServiceImpl";
 import type { IHighScoreService } from "./highscore/IHighScoreService";
-import type { Player } from "./model/Player";
-import {
-  FLASH_COOLDOWN,
-  FLASH_COST,
-  PlayerService,
-} from "./services/PlayerService";
+import { FLASH_COOLDOWN, FLASH_COST, type Player } from "./model/Player";
 import type { EnemyType } from "./types";
-import { Enemy } from "./entities/Enemy";
 
 const SETTINGS_KEY = "last-lighthouse.settings";
 const MAX_PARTICLES = 1500;
@@ -41,13 +36,12 @@ interface FlashRing {
 export class Game {
   private readonly ctx: CanvasRenderingContext2D;
 
-  state = 0; // 0 = menu, 1 = playing, 2 = paused, 3 = between waves, 4 = game over
+  state = 0;
   private stateBeforePause = 1;
 
   entities: LivingEntity[] = [];
   particles: Particle[] = [];
 
-  private readonly playerService = new PlayerService();
   private readonly enemyFactory: IEnemyFactory;
   private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
   private best: HighScoreModel | null = null;
@@ -108,8 +102,6 @@ export class Game {
     this.render();
     requestAnimationFrame(this.loop);
   };
-
-  // ---------------------------------------------------------------- input
 
   private bindInput(): void {
     window.addEventListener("keydown", (event) => this.onKeyDown(event));
@@ -190,9 +182,10 @@ export class Game {
     }
   }
 
-  // ---------------------------------------------------------------- game flow
-
   private newGame(): void {
+    for (const e of this.entities) {
+      if (e instanceof Enemy) e.destroy();
+    }
     GameManager.instance.reset();
     this.entities = [];
     this.particles = [];
@@ -244,13 +237,7 @@ export class Game {
     this.playSound("gameover");
   }
 
-  // ---------------------------------------------------------------- update
-
   update(dt: number): void {
-    for (const e of this.entities) {
-      if (e.dead) e.destroy();
-    }
-    this.entities = this.entities.filter((e) => !e.dead);
     if (this.state === 2) return;
     this.time += dt;
     this.updateEffects(dt);
@@ -259,7 +246,6 @@ export class Game {
     const gm = GameManager.instance;
     const player = gm.player;
 
-    // lighthouse
     player.focusing = this.mouseDown && player.oil > 0;
     const targetAngle = Utils.angleTo(
       player.x,
@@ -267,19 +253,18 @@ export class Game {
       this.mouseX,
       this.mouseY,
     );
-    this.playerService.rotateBeam(player, targetAngle, dt);
-    this.playerService.drainOil(player, dt);
-    this.playerService.updateCooldowns(player, dt);
+    player.rotateBeam(targetAngle, dt);
+    player.drainOil(dt);
+    player.updateCooldowns(dt);
     if (this.flashRequested) {
       this.flashRequested = false;
-      if (this.playerService.canFlash(player)) {
-        this.playerService.flash(player);
+      if (player.canFlash()) {
+        player.flash();
       } else {
         this.playSound("denied");
       }
     }
 
-    // spawning
     if (this.state === 1 && this.spawnQueue.length > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
@@ -293,10 +278,9 @@ export class Game {
       this.barrelTimer = Utils.randomRange(11, 16);
     }
 
-    // enemies vs the beam and the island
-    const beamLength = this.playerService.getBeamLength(player);
-    const beamHalfAngle = this.playerService.getBeamHalfAngle(player);
-    const beamPower = this.playerService.getBeamPower(player);
+    const beamLength = player.getBeamLength();
+    const beamHalfAngle = player.getBeamHalfAngle();
+    const beamPower = player.getBeamPower();
     for (const e of this.entities) {
       e.update(dt);
       if (e.dead) continue;
@@ -321,13 +305,15 @@ export class Game {
         dist < ISLAND_RADIUS + e.radius
       ) {
         e.dead = true;
-        this.playerService.damage(player, e.damage);
+        player.damage(e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
     }
+    for (const e of this.entities) {
+      if (e.dead && e instanceof Enemy) e.destroy();
+    }
     this.entities = this.entities.filter((e) => !e.dead);
 
-    // waves
     if (this.state === 1 && this.spawnQueue.length === 0) {
       const enemiesLeft = this.entities.filter(
         (e) => e instanceof Enemy,
@@ -335,8 +321,8 @@ export class Game {
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;
         gm.score += bonus;
-        this.playerService.repair(player, 10);
-        this.playerService.refillOil(player, 15);
+        player.repair(10);
+        player.refillOil(15);
         this.state = 3;
         this.waveBreakTimer = 3.5;
         this.showBanner(`Хвилю ${gm.wave} відбито! +${bonus}`);
@@ -347,7 +333,7 @@ export class Game {
       if (this.waveBreakTimer <= 0) this.startWave(gm.wave + 1);
     }
 
-    if (this.playerService.isDead(player)) {
+    if (player.isDead()) {
       this.gameOver();
     }
   }
@@ -385,8 +371,6 @@ export class Game {
     p -= WIDTH;
     return [-margin, p];
   }
-
-  // ---------------------------------------------------------------- effects
 
   private updateEffects(dt: number): void {
     for (const p of this.particles) p.update(dt);
@@ -435,8 +419,6 @@ export class Game {
     this.playSound("hurt");
     Utils.vibrate(50);
   }
-
-  // ---------------------------------------------------------------- sound
 
   private unlockAudio(): void {
     if (!this.audio) {
@@ -502,22 +484,18 @@ export class Game {
     osc.stop(start + duration + 0.05);
   }
 
-  // ---------------------------------------------------------------- settings
-
   private loadSettings(): void {
     try {
       const raw = localStorage.getItem(SETTINGS_KEY);
       if (raw) this.muted = Boolean(JSON.parse(raw).muted);
     } catch {
-      // broken settings: keep the defaults
+      // keep defaults
     }
   }
 
   private saveSettings(): void {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ muted: this.muted }));
   }
-
-  // ---------------------------------------------------------------- render
 
   render(): void {
     const ctx = this.ctx;
@@ -534,8 +512,8 @@ export class Game {
     this.drawSea(ctx);
     for (const e of this.entities) e.draw(ctx);
     if (inGame) {
-      const length = this.playerService.getBeamLength(player);
-      const halfAngle = this.playerService.getBeamHalfAngle(player);
+      const length = player.getBeamLength();
+      const halfAngle = player.getBeamHalfAngle();
       this.drawBeam(
         ctx,
         player.beamAngle,
@@ -656,7 +634,6 @@ export class Game {
       ctx.fill();
     }
 
-    // the tower, seen from above
     ctx.fillStyle = "#e8e2d6";
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, 19, 0, Math.PI * 2);
