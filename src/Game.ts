@@ -2,7 +2,7 @@ import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from "./config";
 import type { FlashEvent } from "./EventBus";
 import { GameManager } from "./GameManager";
 import { Utils } from "./Utils";
-import type { Enemy } from "./entities/Enemy";
+import { LivingEntity } from "./entities/LivingEntity";
 import { OilBarrel } from "./entities/OilBarrel";
 import { Particle } from "./entities/Particle";
 import { Siren } from "./entities/Siren";
@@ -18,6 +18,7 @@ import {
   PlayerService,
 } from "./services/PlayerService";
 import type { EnemyType } from "./types";
+import { Enemy } from "./entities/Enemy";
 
 const SETTINGS_KEY = "last-lighthouse.settings";
 const MAX_PARTICLES = 1500;
@@ -43,7 +44,7 @@ export class Game {
   state = 0; // 0 = menu, 1 = playing, 2 = paused, 3 = between waves, 4 = game over
   private stateBeforePause = 1;
 
-  entities: Enemy[] = [];
+  entities: LivingEntity[] = [];
   particles: Particle[] = [];
 
   private readonly playerService = new PlayerService();
@@ -193,7 +194,6 @@ export class Game {
 
   private newGame(): void {
     GameManager.instance.reset();
-    for (const e of this.entities) e.destroy();
     this.entities = [];
     this.particles = [];
     this.flashRings = [];
@@ -315,6 +315,7 @@ export class Game {
       if (e instanceof OilBarrel) {
         if (e.x < -40 || e.x > WIDTH + 40) e.dead = true;
       } else if (
+        e instanceof Enemy &&
         !(e instanceof Siren) &&
         !e.dead &&
         dist < ISLAND_RADIUS + e.radius
@@ -329,7 +330,7 @@ export class Game {
     // waves
     if (this.state === 1 && this.spawnQueue.length === 0) {
       const enemiesLeft = this.entities.filter(
-        (e) => !(e instanceof OilBarrel),
+        (e) => e instanceof Enemy,
       ).length;
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;

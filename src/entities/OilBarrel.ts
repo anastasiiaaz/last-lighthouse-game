@@ -1,12 +1,10 @@
-import { CENTER_X } from '../config';
-import { GameManager } from '../GameManager';
-import { Enemy } from './Enemy';
+import { CENTER_X } from "../config";
+import { GameManager } from "../GameManager";
+import { LivingEntity } from "./LivingEntity";
 
 // Barrels drift across the sea and react to the beam, just like enemies do.
-export class OilBarrel extends Enemy {
-  damage = 0;
-  scoreValue = 0;
-  color = '#c8893a';
+export class OilBarrel extends LivingEntity {
+  private readonly color = "#c8893a";
   private readonly direction: number;
   private bob = Math.random() * Math.PI * 2;
 
@@ -26,29 +24,35 @@ export class OilBarrel extends Enemy {
   // the beam "kills" a barrel by pulling it in
   protected override onDeath(): void {
     GameManager.instance.player.oil += 25;
-    GameManager.instance.game.spawnParticles(this.x, this.y, '#ffcf6b', 14);
-    GameManager.instance.game.playSound('barrel');
+    GameManager.instance.game.spawnParticles(this.x, this.y, "#ffcf6b", 14);
+    GameManager.instance.game.playSound("barrel");
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.sin(this.bob) * 0.25);
-    ctx.fillStyle = this.lit ? '#e8b46a' : this.color;
+    ctx.fillStyle = this.lit ? "#e8b46a" : this.color;
     ctx.beginPath();
     ctx.roundRect(-9, -12, 18, 24, 4);
     ctx.fill();
-    ctx.fillStyle = '#6b4520';
+    ctx.fillStyle = "#6b4520";
     ctx.fillRect(-9, -7, 18, 3);
     ctx.fillRect(-9, 4, 18, 3);
     ctx.restore();
 
     const progress = 1 - this.hp / this.maxHp;
     if (progress > 0) {
-      ctx.strokeStyle = '#ffcf6b';
+      ctx.strokeStyle = "#ffcf6b";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 19, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+      ctx.arc(
+        this.x,
+        this.y,
+        19,
+        -Math.PI / 2,
+        -Math.PI / 2 + progress * Math.PI * 2,
+      );
       ctx.stroke();
     }
   }

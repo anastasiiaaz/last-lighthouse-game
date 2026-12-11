@@ -1,4 +1,4 @@
-import { MovingEntity } from './MovingEntity';
+import { MovingEntity } from "./MovingEntity";
 
 export abstract class LivingEntity extends MovingEntity {
   hp: number;
@@ -22,4 +22,6 @@ export abstract class LivingEntity extends MovingEntity {
   }
 
   protected onDeath(): void {}
+
+  destroy(): void {}
 }
