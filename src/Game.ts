@@ -1,21 +1,25 @@
-import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from './config';
-import type { FlashEvent } from './EventBus';
-import { GameManager } from './GameManager';
-import { Utils } from './Utils';
-import type { Enemy } from './entities/Enemy';
-import { OilBarrel } from './entities/OilBarrel';
-import { Particle } from './entities/Particle';
-import { Siren } from './entities/Siren';
-import { EnemyFactoryProvider } from './factories/EnemyFactoryProvider';
-import type { IEnemyFactory } from './factories/IEnemyFactory';
-import type { HighScoreModel } from './highscore/HighScoreModel';
-import { HighScoreServiceImpl } from './highscore/HighScoreServiceImpl';
-import type { IHighScoreService } from './highscore/IHighScoreService';
-import type { Player } from './model/Player';
-import { FLASH_COOLDOWN, FLASH_COST, PlayerService } from './services/PlayerService';
-import type { EnemyType } from './types';
+import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from "./config";
+import type { FlashEvent } from "./EventBus";
+import { GameManager } from "./GameManager";
+import { Utils } from "./Utils";
+import type { Enemy } from "./entities/Enemy";
+import { OilBarrel } from "./entities/OilBarrel";
+import { Particle } from "./entities/Particle";
+import { Siren } from "./entities/Siren";
+import { EnemyFactoryProvider } from "./factories/EnemyFactoryProvider";
+import type { IEnemyFactory } from "./factories/IEnemyFactory";
+import type { HighScoreModel } from "./highscore/HighScoreModel";
+import { HighScoreServiceImpl } from "./highscore/HighScoreServiceImpl";
+import type { IHighScoreService } from "./highscore/IHighScoreService";
+import type { Player } from "./model/Player";
+import {
+  FLASH_COOLDOWN,
+  FLASH_COST,
+  PlayerService,
+} from "./services/PlayerService";
+import type { EnemyType } from "./types";
 
-const SETTINGS_KEY = 'last-lighthouse.settings';
+const SETTINGS_KEY = "last-lighthouse.settings";
 const MAX_PARTICLES = 1500;
 const ROCKS: [number, number, number][] = [
   [-26, -14, 12],
@@ -65,7 +69,7 @@ export class Game {
   private shakePower = 0;
   private screenFlash = 0;
   private flashRings: FlashRing[] = [];
-  private bannerText = '';
+  private bannerText = "";
   private bannerTime = 0;
 
   private audio: AudioContext | null = null;
@@ -76,15 +80,18 @@ export class Game {
   private lastFrame = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D is not supported');
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D is not supported");
     this.ctx = ctx;
-    this.enemyFactory = EnemyFactoryProvider.getFactoryFactory().createEnemyFactory();
+    this.enemyFactory =
+      EnemyFactoryProvider.getFactoryFactory().createEnemyFactory();
     this.best = this.highScores.getBest();
     this.loadSettings();
     this.bindInput();
-    GameManager.instance.events.on('flash', (event) => this.onFlash(event));
-    GameManager.instance.events.on('hurt', (event) => this.onHurt(event.amount));
+    GameManager.instance.events.on("flash", (event) => this.onFlash(event));
+    GameManager.instance.events.on("hurt", (event) =>
+      this.onHurt(event.amount),
+    );
   }
 
   start(): void {
@@ -104,38 +111,48 @@ export class Game {
   // ---------------------------------------------------------------- input
 
   private bindInput(): void {
-    window.addEventListener('keydown', (event) => this.onKeyDown(event));
-    window.addEventListener('mouseup', (event) => {
+    window.addEventListener("keydown", (event) => this.onKeyDown(event));
+    window.addEventListener("mouseup", (event) => {
       if (event.button === 0) this.mouseDown = false;
     });
-    window.addEventListener('blur', () => {
+    window.addEventListener("blur", () => {
       this.mouseDown = false;
       if (this.state === 1 || this.state === 3) this.togglePause();
     });
-    this.canvas.addEventListener('mousemove', (event) => this.onMouseMove(event));
-    this.canvas.addEventListener('mousedown', (event) => this.onMouseDown(event));
-    this.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    this.canvas.addEventListener("mousemove", (event) =>
+      this.onMouseMove(event),
+    );
+    this.canvas.addEventListener("mousedown", (event) =>
+      this.onMouseDown(event),
+    );
+    this.canvas.addEventListener("contextmenu", (event) =>
+      event.preventDefault(),
+    );
   }
 
   private onKeyDown(event: KeyboardEvent): void {
     this.unlockAudio();
     switch (event.code) {
-      case 'Enter':
-        if (this.state === 0 || (this.state === 4 && this.time - this.gameOverTime > 1)) this.newGame();
+      case "Enter":
+        if (
+          this.state === 0 ||
+          (this.state === 4 && this.time - this.gameOverTime > 1)
+        )
+          this.newGame();
         break;
-      case 'Space':
+      case "Space":
         event.preventDefault();
         if (this.state === 1 || this.state === 3) this.flashRequested = true;
         break;
-      case 'KeyP':
-      case 'Escape':
+      case "KeyP":
+      case "Escape":
         this.togglePause();
         break;
-      case 'KeyM':
+      case "KeyM":
         this.muted = !this.muted;
         this.saveSettings();
         break;
-      case 'Backquote':
+      case "Backquote":
         this.showDebug = !this.showDebug;
         break;
     }
@@ -150,12 +167,16 @@ export class Game {
   private onMouseDown(event: MouseEvent): void {
     this.unlockAudio();
     this.onMouseMove(event);
-    if (this.state === 0 || (this.state === 4 && this.time - this.gameOverTime > 1)) {
+    if (
+      this.state === 0 ||
+      (this.state === 4 && this.time - this.gameOverTime > 1)
+    ) {
       this.newGame();
       return;
     }
     if (event.button === 0) this.mouseDown = true;
-    if (event.button === 2 && (this.state === 1 || this.state === 3)) this.flashRequested = true;
+    if (event.button === 2 && (this.state === 1 || this.state === 3))
+      this.flashRequested = true;
   }
 
   private togglePause(): void {
@@ -172,6 +193,7 @@ export class Game {
 
   private newGame(): void {
     GameManager.instance.reset();
+    for (const e of this.entities) e.destroy();
     this.entities = [];
     this.particles = [];
     this.flashRings = [];
@@ -179,7 +201,7 @@ export class Game {
     this.flashRequested = false;
     this.barrelTimer = 7;
     this.startWave(1);
-    this.playSound('start');
+    this.playSound("start");
   }
 
   private startWave(wave: number): void {
@@ -196,15 +218,15 @@ export class Game {
     const count = 5 + wave * 3;
     for (let i = 0; i < count; i++) {
       if (wave >= 3 && Utils.chance(Math.min(0.25, 0.06 + wave * 0.02))) {
-        queue.push('brute');
+        queue.push("brute");
       } else if (wave >= 2 && Utils.chance(0.3)) {
-        queue.push('runner');
+        queue.push("runner");
       } else {
-        queue.push('wisp');
+        queue.push("wisp");
       }
     }
     const sirens = wave >= 4 ? Math.min(3, Math.floor((wave - 2) / 2)) : 0;
-    for (let i = 0; i < sirens; i++) queue.push('siren');
+    for (let i = 0; i < sirens; i++) queue.push("siren");
     return Utils.shuffle(queue);
   }
 
@@ -217,14 +239,18 @@ export class Game {
     this.newRecord = gm.score > 0 && (!best || gm.score > best.score);
     if (this.newRecord) this.highScores.save(gm.score, gm.wave);
     this.best = this.highScores.getBest();
-    this.spawnParticles(CENTER_X, CENTER_Y, '#ffcf6b', 60);
+    this.spawnParticles(CENTER_X, CENTER_Y, "#ffcf6b", 60);
     this.shake(14, 0.6);
-    this.playSound('gameover');
+    this.playSound("gameover");
   }
 
   // ---------------------------------------------------------------- update
 
   update(dt: number): void {
+    for (const e of this.entities) {
+      if (e.dead) e.destroy();
+    }
+    this.entities = this.entities.filter((e) => !e.dead);
     if (this.state === 2) return;
     this.time += dt;
     this.updateEffects(dt);
@@ -235,7 +261,12 @@ export class Game {
 
     // lighthouse
     player.focusing = this.mouseDown && player.oil > 0;
-    const targetAngle = Utils.angleTo(player.x, player.y, this.mouseX, this.mouseY);
+    const targetAngle = Utils.angleTo(
+      player.x,
+      player.y,
+      this.mouseX,
+      this.mouseY,
+    );
     this.playerService.rotateBeam(player, targetAngle, dt);
     this.playerService.drainOil(player, dt);
     this.playerService.updateCooldowns(player, dt);
@@ -244,7 +275,7 @@ export class Game {
       if (this.playerService.canFlash(player)) {
         this.playerService.flash(player);
       } else {
-        this.playSound('denied');
+        this.playSound("denied");
       }
     }
 
@@ -273,15 +304,21 @@ export class Game {
       const dist = Utils.distance(player.x, player.y, e.x, e.y);
       const angle = Utils.angleTo(player.x, player.y, e.x, e.y);
       const spread = beamHalfAngle + Math.atan2(e.radius, Math.max(dist, 1));
-      e.lit = dist - e.radius < beamLength && Math.abs(Utils.angleDiff(angle, player.beamAngle)) < spread;
+      e.lit =
+        dist - e.radius < beamLength &&
+        Math.abs(Utils.angleDiff(angle, player.beamAngle)) < spread;
       if (e.lit) {
         e.takeDamage(beamPower * dt);
-        if (Utils.chance(dt * 10)) this.spawnParticles(e.x, e.y, '#fff3c4', 1);
+        if (Utils.chance(dt * 10)) this.spawnParticles(e.x, e.y, "#fff3c4", 1);
       }
 
       if (e instanceof OilBarrel) {
         if (e.x < -40 || e.x > WIDTH + 40) e.dead = true;
-      } else if (!(e instanceof Siren) && !e.dead && dist < ISLAND_RADIUS + e.radius) {
+      } else if (
+        !(e instanceof Siren) &&
+        !e.dead &&
+        dist < ISLAND_RADIUS + e.radius
+      ) {
         e.dead = true;
         this.playerService.damage(player, e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
@@ -291,7 +328,9 @@ export class Game {
 
     // waves
     if (this.state === 1 && this.spawnQueue.length === 0) {
-      const enemiesLeft = this.entities.filter((e) => !(e instanceof OilBarrel)).length;
+      const enemiesLeft = this.entities.filter(
+        (e) => !(e instanceof OilBarrel),
+      ).length;
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;
         gm.score += bonus;
@@ -300,7 +339,7 @@ export class Game {
         this.state = 3;
         this.waveBreakTimer = 3.5;
         this.showBanner(`Хвилю ${gm.wave} відбито! +${bonus}`);
-        this.playSound('wave');
+        this.playSound("wave");
       }
     } else if (this.state === 3) {
       this.waveBreakTimer -= dt;
@@ -313,13 +352,13 @@ export class Game {
   }
 
   private spawnEnemy(type: EnemyType): void {
-    if (type === 'siren') {
+    if (type === "siren") {
       const angle = Math.random() * Math.PI * 2;
       const dist = Utils.randomRange(200, 250);
       const x = CENTER_X + Math.cos(angle) * dist;
       const y = Utils.clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
       this.entities.push(this.enemyFactory.createEnemy(type, x, y));
-      this.spawnParticles(x, y, '#d59bff', 24);
+      this.spawnParticles(x, y, "#d59bff", 24);
       return;
     }
     const [x, y] = this.randomEdgePoint();
@@ -328,8 +367,10 @@ export class Game {
 
   private spawnBarrel(): void {
     const x = Utils.chance(0.5) ? -20 : WIDTH + 20;
-    const y = Utils.chance(0.5) ? Utils.randomRange(70, 230) : Utils.randomRange(410, 570);
-    this.entities.push(this.enemyFactory.createEnemy('barrel', x, y));
+    const y = Utils.chance(0.5)
+      ? Utils.randomRange(70, 230)
+      : Utils.randomRange(410, 570);
+    this.entities.push(this.enemyFactory.createEnemy("barrel", x, y));
   }
 
   private randomEdgePoint(): [number, number] {
@@ -367,7 +408,8 @@ export class Game {
   }
 
   shake(power: number, duration: number): void {
-    this.shakePower = this.shakeTime > 0 ? Math.max(this.shakePower, power) : power;
+    this.shakePower =
+      this.shakeTime > 0 ? Math.max(this.shakePower, power) : power;
     this.shakeTime = Math.max(this.shakeTime, duration);
   }
 
@@ -377,14 +419,19 @@ export class Game {
   }
 
   private onFlash(event: FlashEvent): void {
-    this.flashRings.push({ x: event.x, y: event.y, radius: event.radius, age: 0 });
+    this.flashRings.push({
+      x: event.x,
+      y: event.y,
+      radius: event.radius,
+      age: 0,
+    });
     this.screenFlash = 0.5;
-    this.playSound('flash');
+    this.playSound("flash");
   }
 
   private onHurt(amount: number): void {
     this.shake(3 + amount * 0.35, 0.3);
-    this.playSound('hurt');
+    this.playSound("hurt");
     Utils.vibrate(50);
   }
 
@@ -392,46 +439,53 @@ export class Game {
 
   private unlockAudio(): void {
     if (!this.audio) {
-      if (typeof AudioContext === 'undefined') return;
+      if (typeof AudioContext === "undefined") return;
       this.audio = new AudioContext();
     }
-    if (this.audio.state === 'suspended') void this.audio.resume();
+    if (this.audio.state === "suspended") void this.audio.resume();
   }
 
   playSound(name: string): void {
     if (this.muted || !this.audio) return;
     switch (name) {
-      case 'kill':
-        this.tone(520, 880, 0.12, 'triangle', 0.06);
+      case "kill":
+        this.tone(520, 880, 0.12, "triangle", 0.06);
         break;
-      case 'hurt':
-        this.tone(160, 50, 0.3, 'sawtooth', 0.08);
+      case "hurt":
+        this.tone(160, 50, 0.3, "sawtooth", 0.08);
         break;
-      case 'flash':
-        this.tone(180, 1400, 0.35, 'sine', 0.08);
+      case "flash":
+        this.tone(180, 1400, 0.35, "sine", 0.08);
         break;
-      case 'barrel':
-        this.tone(660, 660, 0.1, 'sine', 0.07);
-        this.tone(990, 990, 0.18, 'sine', 0.07, 0.09);
+      case "barrel":
+        this.tone(660, 660, 0.1, "sine", 0.07);
+        this.tone(990, 990, 0.18, "sine", 0.07, 0.09);
         break;
-      case 'wave':
-        this.tone(440, 440, 0.12, 'triangle', 0.07);
-        this.tone(554, 554, 0.12, 'triangle', 0.07, 0.12);
-        this.tone(659, 659, 0.3, 'triangle', 0.07, 0.24);
+      case "wave":
+        this.tone(440, 440, 0.12, "triangle", 0.07);
+        this.tone(554, 554, 0.12, "triangle", 0.07, 0.12);
+        this.tone(659, 659, 0.3, "triangle", 0.07, 0.24);
         break;
-      case 'start':
-        this.tone(330, 660, 0.25, 'triangle', 0.07);
+      case "start":
+        this.tone(330, 660, 0.25, "triangle", 0.07);
         break;
-      case 'denied':
-        this.tone(110, 100, 0.08, 'square', 0.03);
+      case "denied":
+        this.tone(110, 100, 0.08, "square", 0.03);
         break;
-      case 'gameover':
-        this.tone(440, 70, 1.2, 'triangle', 0.1);
+      case "gameover":
+        this.tone(440, 70, 1.2, "triangle", 0.1);
         break;
     }
   }
 
-  private tone(from: number, to: number, duration: number, type: OscillatorType, volume: number, delay = 0): void {
+  private tone(
+    from: number,
+    to: number,
+    duration: number,
+    type: OscillatorType,
+    volume: number,
+    delay = 0,
+  ): void {
     const audio = this.audio;
     if (!audio) return;
     const start = audio.currentTime + delay;
@@ -471,14 +525,23 @@ export class Game {
 
     ctx.save();
     if (this.shakeTime > 0) {
-      ctx.translate(Utils.randomRange(-1, 1) * this.shakePower, Utils.randomRange(-1, 1) * this.shakePower);
+      ctx.translate(
+        Utils.randomRange(-1, 1) * this.shakePower,
+        Utils.randomRange(-1, 1) * this.shakePower,
+      );
     }
     this.drawSea(ctx);
     for (const e of this.entities) e.draw(ctx);
     if (inGame) {
       const length = this.playerService.getBeamLength(player);
       const halfAngle = this.playerService.getBeamHalfAngle(player);
-      this.drawBeam(ctx, player.beamAngle, length, halfAngle, this.getLampIntensity(player));
+      this.drawBeam(
+        ctx,
+        player.beamAngle,
+        length,
+        halfAngle,
+        this.getLampIntensity(player),
+      );
     } else {
       this.drawBeam(ctx, this.time * 0.6, 300, 0.3, 1);
     }
@@ -494,7 +557,8 @@ export class Game {
     }
 
     if (inGame) this.drawHud(ctx, player);
-    if (this.bannerTime > 0 && (this.state === 1 || this.state === 3)) this.drawBanner(ctx);
+    if (this.bannerTime > 0 && (this.state === 1 || this.state === 3))
+      this.drawBanner(ctx);
     if (this.state === 0) this.drawMenu(ctx);
     if (this.state === 2) this.drawPause(ctx);
     if (this.state === 4) this.drawGameOver(ctx);
@@ -510,12 +574,12 @@ export class Game {
 
   private drawSea(ctx: CanvasRenderingContext2D): void {
     const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    gradient.addColorStop(0, '#0c1d33');
-    gradient.addColorStop(1, '#050d19');
+    gradient.addColorStop(0, "#0c1d33");
+    gradient.addColorStop(1, "#050d19");
     ctx.fillStyle = gradient;
     ctx.fillRect(-20, -20, WIDTH + 40, HEIGHT + 40);
 
-    ctx.strokeStyle = 'rgba(120, 170, 255, 0.07)';
+    ctx.strokeStyle = "rgba(120, 170, 255, 0.07)";
     ctx.lineWidth = 2;
     for (let row = 0; row < 16; row++) {
       const baseY = row * 42 + 12;
@@ -529,13 +593,26 @@ export class Game {
     }
   }
 
-  private drawBeam(ctx: CanvasRenderingContext2D, angle: number, length: number, halfAngle: number, intensity: number): void {
+  private drawBeam(
+    ctx: CanvasRenderingContext2D,
+    angle: number,
+    length: number,
+    halfAngle: number,
+    intensity: number,
+  ): void {
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const beam = ctx.createRadialGradient(CENTER_X, CENTER_Y, 10, CENTER_X, CENTER_Y, length);
+    ctx.globalCompositeOperation = "lighter";
+    const beam = ctx.createRadialGradient(
+      CENTER_X,
+      CENTER_Y,
+      10,
+      CENTER_X,
+      CENTER_Y,
+      length,
+    );
     beam.addColorStop(0, `rgba(255, 236, 170, ${0.45 * intensity})`);
     beam.addColorStop(0.7, `rgba(255, 236, 170, ${0.16 * intensity})`);
-    beam.addColorStop(1, 'rgba(255, 236, 170, 0)');
+    beam.addColorStop(1, "rgba(255, 236, 170, 0)");
     ctx.fillStyle = beam;
     ctx.beginPath();
     ctx.moveTo(CENTER_X, CENTER_Y);
@@ -543,9 +620,16 @@ export class Game {
     ctx.closePath();
     ctx.fill();
 
-    const halo = ctx.createRadialGradient(CENTER_X, CENTER_Y, 0, CENTER_X, CENTER_Y, 110);
+    const halo = ctx.createRadialGradient(
+      CENTER_X,
+      CENTER_Y,
+      0,
+      CENTER_X,
+      CENTER_Y,
+      110,
+    );
     halo.addColorStop(0, `rgba(255, 214, 130, ${0.3 * intensity})`);
-    halo.addColorStop(1, 'rgba(255, 214, 130, 0)');
+    halo.addColorStop(1, "rgba(255, 214, 130, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, 110, 0, Math.PI * 2);
@@ -560,11 +644,11 @@ export class Game {
     ctx.arc(CENTER_X, CENTER_Y, ISLAND_RADIUS + 5, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#1b2029';
+    ctx.fillStyle = "#1b2029";
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, ISLAND_RADIUS, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#272e39';
+    ctx.fillStyle = "#272e39";
     for (const [dx, dy, r] of ROCKS) {
       ctx.beginPath();
       ctx.arc(CENTER_X + dx, CENTER_Y + dy, r, 0, Math.PI * 2);
@@ -572,11 +656,11 @@ export class Game {
     }
 
     // the tower, seen from above
-    ctx.fillStyle = '#e8e2d6';
+    ctx.fillStyle = "#e8e2d6";
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, 19, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#b8352a';
+    ctx.strokeStyle = "#b8352a";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, 14, 0, Math.PI * 2);
@@ -594,47 +678,131 @@ export class Game {
       ctx.strokeStyle = `rgba(255, 250, 230, ${0.8 * (1 - t)})`;
       ctx.lineWidth = 6 * (1 - t) + 1;
       ctx.beginPath();
-      ctx.arc(ring.x, ring.y, ring.radius * Math.min(1, t * 1.6), 0, Math.PI * 2);
+      ctx.arc(
+        ring.x,
+        ring.y,
+        ring.radius * Math.min(1, t * 1.6),
+        0,
+        Math.PI * 2,
+      );
       ctx.stroke();
     }
   }
 
   private drawVignette(ctx: CanvasRenderingContext2D): void {
-    const vignette = ctx.createRadialGradient(CENTER_X, CENTER_Y, 220, CENTER_X, CENTER_Y, 620);
-    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.6)');
+    const vignette = ctx.createRadialGradient(
+      CENTER_X,
+      CENTER_Y,
+      220,
+      CENTER_X,
+      CENTER_Y,
+      620,
+    );
+    vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vignette.addColorStop(1, "rgba(0, 0, 0, 0.6)");
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
   }
 
   private drawHud(ctx: CanvasRenderingContext2D, player: Player): void {
     const gm = GameManager.instance;
-    this.drawBar(ctx, 20, 20, player.hp / player.maxHp, '#ff6b6b', `Маяк ${Math.ceil(player.hp)}`);
-    this.drawBar(ctx, 20, 42, player.oil / player.maxOil, '#ffcf6b', `Олива ${Math.floor(player.oil)}`);
+    this.drawBar(
+      ctx,
+      20,
+      20,
+      player.hp / player.maxHp,
+      "#ff6b6b",
+      `Маяк ${Math.ceil(player.hp)}`,
+    );
+    this.drawBar(
+      ctx,
+      20,
+      42,
+      player.oil / player.maxOil,
+      "#ffcf6b",
+      `Олива ${Math.floor(player.oil)}`,
+    );
     const flashReady = 1 - player.flashCooldown / FLASH_COOLDOWN;
     const canAfford = player.oil >= FLASH_COST;
-    const flashLabel = flashReady >= 1 && canAfford ? 'Спалах готовий' : 'Спалах';
-    this.drawBar(ctx, 20, 64, flashReady, canAfford ? '#e8f1ff' : '#5c6470', flashLabel);
+    const flashLabel =
+      flashReady >= 1 && canAfford ? "Спалах готовий" : "Спалах";
+    this.drawBar(
+      ctx,
+      20,
+      64,
+      flashReady,
+      canAfford ? "#e8f1ff" : "#5c6470",
+      flashLabel,
+    );
 
-    this.drawText(ctx, Utils.formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
-    this.drawText(ctx, `Хвиля ${gm.wave}`, WIDTH - 20, 58, 15, '#cfd8e3', 'right');
+    this.drawText(
+      ctx,
+      Utils.formatScore(gm.score),
+      WIDTH - 20,
+      30,
+      26,
+      "#ffe6a8",
+      "right",
+      "bold",
+    );
+    this.drawText(
+      ctx,
+      `Хвиля ${gm.wave}`,
+      WIDTH - 20,
+      58,
+      15,
+      "#cfd8e3",
+      "right",
+    );
     if (this.best) {
-      this.drawText(ctx, `Рекорд ${Utils.formatScore(this.best.score)}`, WIDTH - 20, 80, 13, '#8995a5', 'right');
+      this.drawText(
+        ctx,
+        `Рекорд ${Utils.formatScore(this.best.score)}`,
+        WIDTH - 20,
+        80,
+        13,
+        "#8995a5",
+        "right",
+      );
     }
-    if (this.muted) this.drawText(ctx, 'звук вимкнено (M)', WIDTH - 20, HEIGHT - 20, 12, '#8995a5', 'right');
+    if (this.muted)
+      this.drawText(
+        ctx,
+        "звук вимкнено (M)",
+        WIDTH - 20,
+        HEIGHT - 20,
+        12,
+        "#8995a5",
+        "right",
+      );
   }
 
-  private drawBar(ctx: CanvasRenderingContext2D, x: number, y: number, fraction: number, color: string, label: string): void {
+  private drawBar(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    fraction: number,
+    color: string,
+    label: string,
+  ): void {
     const width = 180;
     const height = 12;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = color;
     ctx.fillRect(x, y, width * Math.max(0, fraction), height);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
-    this.drawText(ctx, label, x + width + 10, y + height / 2, 12, '#cfd8e3', 'left');
+    this.drawText(
+      ctx,
+      label,
+      x + width + 10,
+      y + height / 2,
+      12,
+      "#cfd8e3",
+      "left",
+    );
   }
 
   private drawText(
@@ -644,71 +812,164 @@ export class Game {
     y: number,
     size: number,
     color: string,
-    align: CanvasTextAlign = 'center',
-    weight = 'normal',
+    align: CanvasTextAlign = "center",
+    weight = "normal",
   ): void {
     ctx.font = `${weight} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = "middle";
     ctx.fillText(text, x, y);
   }
 
   private drawBanner(ctx: CanvasRenderingContext2D): void {
     ctx.globalAlpha = Math.min(1, this.bannerTime * 2);
-    this.drawText(ctx, this.bannerText, CENTER_X, 140, 30, '#ffe6a8', 'center', 'bold');
+    this.drawText(
+      ctx,
+      this.bannerText,
+      CENTER_X,
+      140,
+      30,
+      "#ffe6a8",
+      "center",
+      "bold",
+    );
     ctx.globalAlpha = 1;
   }
 
   private drawMenu(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = 'rgba(2, 6, 12, 0.45)';
+    ctx.fillStyle = "rgba(2, 6, 12, 0.45)";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    this.drawText(ctx, 'ОСТАННІЙ МАЯК', CENTER_X, 130, 54, '#ffe6a8', 'center', 'bold');
-    this.drawText(ctx, 'Не підпускай привидів до острова', CENTER_X, 180, 18, '#cfd8e3');
+    this.drawText(
+      ctx,
+      "ОСТАННІЙ МАЯК",
+      CENTER_X,
+      130,
+      54,
+      "#ffe6a8",
+      "center",
+      "bold",
+    );
+    this.drawText(
+      ctx,
+      "Не підпускай привидів до острова",
+      CENTER_X,
+      180,
+      18,
+      "#cfd8e3",
+    );
     if (Utils.isTouchDevice()) {
-      this.drawText(ctx, 'Для гри потрібні миша і клавіатура', CENTER_X, 212, 14, '#ff9f9f');
+      this.drawText(
+        ctx,
+        "Для гри потрібні миша і клавіатура",
+        CENTER_X,
+        212,
+        14,
+        "#ff9f9f",
+      );
     }
 
     const lines = [
-      'Миша — повертати промінь',
-      'Затиснута ліва кнопка — вузький далекий промінь (витрачає більше оливи)',
-      'Пробіл або права кнопка — спалах навколо маяка',
-      'Лови світлом бочки з оливою і гаси сирен, поки вони не випили всю оливу',
-      'P — пауза   ·   M — звук',
+      "Миша — повертати промінь",
+      "Затиснута ліва кнопка — вузький далекий промінь (витрачає більше оливи)",
+      "Пробіл або права кнопка — спалах навколо маяка",
+      "Лови світлом бочки з оливою і гаси сирен, поки вони не випили всю оливу",
+      "P — пауза   ·   M — звук",
     ];
-    lines.forEach((line, i) => this.drawText(ctx, line, CENTER_X, 404 + i * 26, 15, '#9fb0c4'));
+    lines.forEach((line, i) =>
+      this.drawText(ctx, line, CENTER_X, 404 + i * 26, 15, "#9fb0c4"),
+    );
 
     if (Math.sin(this.time * 4) > -0.3) {
-      this.drawText(ctx, 'Enter або клік — почати', CENTER_X, 556, 20, '#ffffff', 'center', 'bold');
+      this.drawText(
+        ctx,
+        "Enter або клік — почати",
+        CENTER_X,
+        556,
+        20,
+        "#ffffff",
+        "center",
+        "bold",
+      );
     }
     if (this.best) {
       const best = this.best;
       const label = `Рекорд: ${Utils.formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
-      this.drawText(ctx, label, CENTER_X, 600, 13, '#8995a5');
+      this.drawText(ctx, label, CENTER_X, 600, 13, "#8995a5");
     }
   }
 
   private drawPause(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = 'rgba(2, 6, 12, 0.55)';
+    ctx.fillStyle = "rgba(2, 6, 12, 0.55)";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    this.drawText(ctx, 'ПАУЗА', CENTER_X, CENTER_Y - 90, 44, '#ffe6a8', 'center', 'bold');
-    this.drawText(ctx, 'P — продовжити', CENTER_X, CENTER_Y + 90, 18, '#cfd8e3');
+    this.drawText(
+      ctx,
+      "ПАУЗА",
+      CENTER_X,
+      CENTER_Y - 90,
+      44,
+      "#ffe6a8",
+      "center",
+      "bold",
+    );
+    this.drawText(
+      ctx,
+      "P — продовжити",
+      CENTER_X,
+      CENTER_Y + 90,
+      18,
+      "#cfd8e3",
+    );
   }
 
   private drawGameOver(ctx: CanvasRenderingContext2D): void {
     const gm = GameManager.instance;
-    ctx.fillStyle = 'rgba(2, 6, 12, 0.6)';
+    ctx.fillStyle = "rgba(2, 6, 12, 0.6)";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    this.drawText(ctx, 'МАЯК ЗГАС', CENTER_X, 150, 50, '#ff9f8f', 'center', 'bold');
+    this.drawText(
+      ctx,
+      "МАЯК ЗГАС",
+      CENTER_X,
+      150,
+      50,
+      "#ff9f8f",
+      "center",
+      "bold",
+    );
     const summary = `Рахунок ${Utils.formatScore(gm.score)}   ·   хвиля ${gm.wave}   ·   розвіяно ${gm.kills}`;
-    this.drawText(ctx, summary, CENTER_X, 210, 18, '#cfd8e3');
+    this.drawText(ctx, summary, CENTER_X, 210, 18, "#cfd8e3");
     if (this.newRecord) {
-      this.drawText(ctx, 'Новий рекорд!', CENTER_X, 246, 20, '#ffe6a8', 'center', 'bold');
+      this.drawText(
+        ctx,
+        "Новий рекорд!",
+        CENTER_X,
+        246,
+        20,
+        "#ffe6a8",
+        "center",
+        "bold",
+      );
     } else if (this.best) {
-      this.drawText(ctx, `Рекорд ${Utils.formatScore(this.best.score)} (хвиля ${this.best.wave})`, CENTER_X, 246, 15, '#8995a5');
+      this.drawText(
+        ctx,
+        `Рекорд ${Utils.formatScore(this.best.score)} (хвиля ${this.best.wave})`,
+        CENTER_X,
+        246,
+        15,
+        "#8995a5",
+      );
     }
     if (this.time - this.gameOverTime > 1) {
-      this.drawText(ctx, 'Enter або клік — ще раз', CENTER_X, 470, 20, '#ffffff', 'center', 'bold');
+      this.drawText(
+        ctx,
+        "Enter або клік — ще раз",
+        CENTER_X,
+        470,
+        20,
+        "#ffffff",
+        "center",
+        "bold",
+      );
     }
   }
 
@@ -719,16 +980,16 @@ export class Game {
       `state: ${this.state}`,
       `entities: ${this.entities.length}`,
       `particles: ${this.particles.length}`,
-      `flash listeners: ${gm.events.listenerCount('flash')}`,
-      `hurt listeners: ${gm.events.listenerCount('hurt')}`,
+      `flash listeners: ${gm.events.listenerCount("flash")}`,
+      `hurt listeners: ${gm.events.listenerCount("hurt")}`,
     ];
     const top = HEIGHT - 16 - lines.length * 18;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
     ctx.fillRect(12, top, 200, lines.length * 18 + 8);
-    ctx.font = '12px ui-monospace, Menlo, Consolas, monospace';
-    ctx.fillStyle = '#7dff9a';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
+    ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
+    ctx.fillStyle = "#7dff9a";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
     lines.forEach((line, i) => ctx.fillText(line, 22, top + 13 + i * 18));
   }
 }
