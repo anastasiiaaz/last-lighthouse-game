@@ -8,9 +8,8 @@ import { OilBarrel } from "./entities/OilBarrel";
 import { Particle } from "./entities/Particle";
 import { Siren } from "./entities/Siren";
 import { EnemyFactory } from "./factories/EnemyFactory";
-import type { HighScoreModel } from "./highscore/HighScoreModel";
-import { HighScoreServiceImpl } from "./highscore/HighScoreServiceImpl";
-import type { IHighScoreService } from "./highscore/IHighScoreService";
+import { HighScoreStorage } from "./highscore/HighScoreStorage";
+import type { HighScore } from "./highscore/HighScoreStorage";
 import { FLASH_COOLDOWN, FLASH_COST, type Player } from "./model/Player";
 import type { EnemyType } from "./types";
 
@@ -41,8 +40,7 @@ export class Game {
   entities: LivingEntity[] = [];
   particles: Particle[] = [];
 
-  private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
-  private best: HighScoreModel | null = null;
+  private best: HighScore | null = null;
   private newRecord = false;
 
   private spawnQueue: EnemyType[] = [];
@@ -76,7 +74,7 @@ export class Game {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D is not supported");
     this.ctx = ctx;
-    this.best = this.highScores.getBest();
+    this.best = HighScoreStorage.getBest();
     this.loadSettings();
     this.bindInput();
     GameManager.instance.events.on("flash", (event) => this.onFlash(event));
@@ -224,10 +222,10 @@ export class Game {
     this.state = 4;
     this.gameOverTime = this.time;
     this.mouseDown = false;
-    const best = this.highScores.getBest();
+    const best = HighScoreStorage.getBest();
     this.newRecord = gm.score > 0 && (!best || gm.score > best.score);
-    if (this.newRecord) this.highScores.save(gm.score, gm.wave);
-    this.best = this.highScores.getBest();
+    if (this.newRecord) HighScoreStorage.save(gm.score, gm.wave);
+    this.best = HighScoreStorage.getBest();
     this.spawnParticles(CENTER_X, CENTER_Y, "#ffcf6b", 60);
     this.shake(14, 0.6);
     this.playSound("gameover");
