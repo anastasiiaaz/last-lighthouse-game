@@ -2,11 +2,8 @@ import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from "./config";
 import type { FlashEvent } from "./EventBus";
 import { GameManager } from "./GameManager";
 import { Utils } from "./Utils";
-import { Enemy } from "./entities/Enemy";
 import { LivingEntity } from "./entities/LivingEntity";
-import { OilBarrel } from "./entities/OilBarrel";
 import { Particle } from "./entities/Particle";
-import { Siren } from "./entities/Siren";
 import { EnemyFactory } from "./factories/EnemyFactory";
 import { HighScoreStorage } from "./highscore/HighScoreStorage";
 import type { HighScore } from "./highscore/HighScoreStorage";
@@ -178,7 +175,7 @@ export class Game {
 
   private newGame(): void {
     for (const e of this.entities) {
-      if (e instanceof Enemy) e.destroy();
+      e.destroy();
     }
     GameManager.instance.reset();
     this.entities = [];
@@ -290,28 +287,20 @@ export class Game {
         if (Utils.chance(dt * 10)) this.spawnParticles(e.x, e.y, "#fff3c4", 1);
       }
 
-      if (e instanceof OilBarrel) {
-        if (e.x < -40 || e.x > WIDTH + 40) e.dead = true;
-      } else if (
-        e instanceof Enemy &&
-        !(e instanceof Siren) &&
-        !e.dead &&
-        dist < ISLAND_RADIUS + e.radius
-      ) {
+      e.onOutOfBounds(WIDTH);
+      if (!e.dead && e.damagesIsland && dist < ISLAND_RADIUS + e.radius) {
         e.dead = true;
         player.damage(e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
     }
     for (const e of this.entities) {
-      if (e.dead && e instanceof Enemy) e.destroy();
+      if (e.dead) e.destroy();
     }
     this.entities = this.entities.filter((e) => !e.dead);
 
     if (this.state === 1 && this.spawnQueue.length === 0) {
-      const enemiesLeft = this.entities.filter(
-        (e) => e instanceof Enemy,
-      ).length;
+      const enemiesLeft = this.entities.filter((e) => e.isHostile).length;
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;
         gm.score += bonus;

@@ -4,7 +4,7 @@ import { LivingEntity } from "./LivingEntity";
 
 // Barrels drift across the sea and react to the beam, just like enemies do.
 export class OilBarrel extends LivingEntity {
-  private readonly color = "#c8893a";
+  readonly color = "#c8893a";
   private readonly direction: number;
   private bob = Math.random() * Math.PI * 2;
 
@@ -54,6 +54,14 @@ export class OilBarrel extends LivingEntity {
         -Math.PI / 2 + progress * Math.PI * 2,
       );
       ctx.stroke();
+    }
+  }
+  override readonly isHostile = false;
+  override readonly damagesIsland = false;
+
+  override onOutOfBounds(width: number): void {
+    if (this.x < -40 || this.x > width + 40) {
+      this.dead = true;
     }
   }
 }

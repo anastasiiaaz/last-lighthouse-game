@@ -15,6 +15,8 @@ export class Siren extends Enemy {
   // Sirens don't swim: they stay where they surfaced and drain the lamp oil with their song.
   override move(_dt: number): void {}
 
+  override readonly damagesIsland = false;
+
   override update(dt: number): void {
     super.update(dt);
     this.song += dt;
