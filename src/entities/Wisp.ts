@@ -1,3 +1,4 @@
+import type { Game } from "../Game";
 import { Enemy } from "./Enemy";
 
 export class Wisp extends Enemy {
@@ -5,7 +6,7 @@ export class Wisp extends Enemy {
   scoreValue = 10;
   color = "#7fe3ff";
 
-  constructor(x: number, y: number) {
-    super(x, y, 13, 46, 1);
+  constructor(x: number, y: number, game: Game) {
+    super(x, y, 13, 46, 1, game);
   }
 }

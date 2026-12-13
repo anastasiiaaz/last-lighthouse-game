@@ -1,5 +1,5 @@
 import type { FlashEvent } from "../EventBus";
-import { GameManager } from "../GameManager";
+import type { Game } from "../Game";
 import { Utils } from "../Utils";
 import { LivingEntity } from "./LivingEntity";
 
@@ -12,9 +12,16 @@ export abstract class Enemy extends LivingEntity {
   protected animDivisor = 160;
   protected eyeScale = 0.18;
 
-  constructor(x: number, y: number, radius: number, speed: number, hp: number) {
+  constructor(
+    x: number,
+    y: number,
+    radius: number,
+    speed: number,
+    hp: number,
+    protected readonly game: Game,
+  ) {
     super(x, y, radius, speed, hp);
-    GameManager.instance.events.on("flash", this.onFlash);
+    this.game.events.on("flash", this.onFlash);
   }
 
   update(dt: number): void {
@@ -26,7 +33,7 @@ export abstract class Enemy extends LivingEntity {
   }
 
   move(dt: number): void {
-    const player = GameManager.instance.player;
+    const player = this.game.player;
     this.steerTowards(player.x, player.y);
     super.move(dt);
   }
@@ -38,19 +45,20 @@ export abstract class Enemy extends LivingEntity {
     )
       return;
     this.stunTimer = 1.2;
-    GameManager.instance.game.spawnParticles(this.x, this.y, "#ffffff", 3);
+    this.game.spawnParticles(this.x, this.y, "#ffffff", 3);
     this.takeDamage(1.5);
   };
 
   protected onDeath(): void {
-    GameManager.instance.addScore(this.scoreValue);
-    GameManager.instance.game.spawnParticles(this.x, this.y, this.color, 16);
-    GameManager.instance.game.playSound("kill");
+    this.game.addScore(this.scoreValue);
+    this.game.spawnParticles(this.x, this.y, this.color, 16);
+    this.game.playSound("kill");
   }
 
   destroy(): void {
-    GameManager.instance.events.off("flash", this.onFlash);
+    this.game.events.off("flash", this.onFlash);
   }
+
   draw(ctx: CanvasRenderingContext2D): void {
     const r = this.radius;
     const alpha = 0.35 + 0.65 * (this.hp / this.maxHp);

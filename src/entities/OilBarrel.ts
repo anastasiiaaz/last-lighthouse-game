@@ -1,14 +1,17 @@
 import { CENTER_X } from "../config";
-import { GameManager } from "../GameManager";
+import type { Game } from "../Game";
 import { LivingEntity } from "./LivingEntity";
 
-// Barrels drift across the sea and react to the beam, just like enemies do.
 export class OilBarrel extends LivingEntity {
   readonly color = "#c8893a";
   private readonly direction: number;
   private bob = Math.random() * Math.PI * 2;
 
-  constructor(x: number, y: number) {
+  constructor(
+    x: number,
+    y: number,
+    private readonly game: Game,
+  ) {
     super(x, y, 12, 36, 0.6);
     this.direction = x < CENTER_X ? 1 : -1;
   }
@@ -21,11 +24,10 @@ export class OilBarrel extends LivingEntity {
     this.y += this.vy * dt;
   }
 
-  // the beam "kills" a barrel by pulling it in
   protected override onDeath(): void {
-    GameManager.instance.player.refillOil(25);
-    GameManager.instance.game.spawnParticles(this.x, this.y, "#ffcf6b", 14);
-    GameManager.instance.game.playSound("barrel");
+    this.game.player.refillOil(25);
+    this.game.spawnParticles(this.x, this.y, "#ffcf6b", 14);
+    this.game.playSound("barrel");
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
@@ -56,6 +58,7 @@ export class OilBarrel extends LivingEntity {
       ctx.stroke();
     }
   }
+
   override readonly isHostile = false;
   override readonly damagesIsland = false;
 

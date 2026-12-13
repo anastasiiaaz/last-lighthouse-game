@@ -1,3 +1,4 @@
+import type { Game } from "../Game";
 import { Enemy } from "./Enemy";
 
 export class Brute extends Enemy {
@@ -5,8 +6,8 @@ export class Brute extends Enemy {
   scoreValue = 40;
   color = "#ff8fa3";
 
-  constructor(x: number, y: number) {
-    super(x, y, 22, 24, 4);
+  constructor(x: number, y: number, game: Game) {
+    super(x, y, 22, 24, 4, game);
   }
 
   override move(dt: number): void {

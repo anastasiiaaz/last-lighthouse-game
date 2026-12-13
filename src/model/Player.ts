@@ -1,5 +1,5 @@
 import { CENTER_X, CENTER_Y } from "../config";
-import { GameManager } from "../GameManager";
+import type { EventBus } from "../EventBus";
 import { Utils } from "../Utils";
 
 export const FLASH_COST = 20;
@@ -16,6 +16,8 @@ export class Player {
   beamAngle = -Math.PI / 2;
   focusing = false;
   flashCooldown = 0;
+
+  constructor(private readonly events: EventBus) {}
 
   rotateBeam(targetAngle: number, dt: number): void {
     const maxStep = (this.focusing ? 2.2 : 3.6) * dt;
@@ -57,7 +59,7 @@ export class Player {
   flash(): void {
     this.consumeOil(FLASH_COST);
     this.flashCooldown = FLASH_COOLDOWN;
-    GameManager.instance.events.emit("flash", {
+    this.events.emit("flash", {
       x: this.x,
       y: this.y,
       radius: FLASH_RADIUS,
@@ -66,7 +68,7 @@ export class Player {
 
   damage(amount: number): void {
     this.hp = Math.max(0, this.hp - amount);
-    GameManager.instance.events.emit("hurt", { amount });
+    this.events.emit("hurt", { amount });
   }
 
   refillOil(amount: number): void {
